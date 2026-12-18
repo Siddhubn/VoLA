@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VoLA — ITI quizzes and a course chatbot</title>
+  <meta name="description" content="VoLA is a Next.js app for ITI students. It stores Electrician and Fitter module text, writes quizzes with Gemini, and answers questions in a chatbot.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0b">
+  <link rel="canonical" href="https://siddhubn.github.io/VoLA/">
+  <meta property="og:title" content="VoLA">
+  <meta property="og:description" content="VoLA is a Next.js app for ITI students. It stores Electrician and Fitter module text, writes quizzes with Gemini, and answers questions in a chatbot.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://siddhubn.github.io/VoLA/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#content">VoLA</a>
+      <nav class="site-nav" aria-label="Sections">
+        <ul>
+          <li><a href="#what">What it is</a></li>
+          <li><a href="#used">Where it's used</a></li>
+          <li><a href="#run">Run locally</a></li>
+          <li><a href="#stack">Tech stack</a></li>
+          <li><a href="#future">Future scope</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="content">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="kicker">Next.js · TypeScript</p>
+          <h1 id="content" tabindex="-1">VoLA</h1>
+          <p class="tagline">Practice ITI module quizzes, then ask the course chatbot about the same material.</p>
+          <ul class="badges" aria-label="Technologies">
+            <li>Next.js</li>
+            <li>TypeScript</li>
+            <li>PostgreSQL</li>
+            <li>pgvector</li>
+            <li>Gemini</li>
+            <li>Tailwind CSS</li>
+          </ul>
+          <div class="hero-actions">
+            <a class="btn btn-github" href="https://github.com/Siddhubn/VoLA">View on GitHub</a>
+            <a class="btn btn-live" href="https://vola-omega.vercel.app">Live Preview</a>
+          </div>
+        </div>
+        <aside class="hero-aside">
+          <svg class="mark" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+            <rect x="28" y="24" width="104" height="112" stroke="#ffffff" stroke-width="3"/>
+            <path d="M48 52h64M48 72h64M48 92h40" stroke="#ffffff" stroke-width="3"/>
+            <path d="M44 116l36-28 36 28" stroke="#e10600" stroke-width="3"/>
+            <rect x="72" y="108" width="16" height="16" fill="#e10600"/>
+          </svg>
+          <dl class="aside-facts">
+            <div>
+              <dt>Courses</dt>
+              <dd>Fitter and Electrician</dd>
+            </div>
+            <div>
+              <dt>Modules</dt>
+              <dd>12 theory, 12 practical</dd>
+            </div>
+            <div>
+              <dt>Quiz</dt>
+              <dd>5 questions from stored text</dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="what" aria-labelledby="what-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-index">01</p>
+          <h2 id="what-heading">What it is</h2>
+        </div>
+        <div class="prose">
+          <p>VoLA (Voice of Learning Assistant) is a Next.js app for Industrial Training Institute students. You register, pick Fitter or Electrician, and sign in. Login writes a JWT into an <code>auth-token</code> cookie that lasts 7 days.</p>
+          <p>The student dashboard lists modules for the signed-in course, shows recent quiz scores, and opens a quiz, the curriculum, or the chatbot. A quiz page posts to <code>/api/quiz/generate-topic</code> with <code>questionCount: 5</code>. That route loads module chunks from PostgreSQL and asks Gemini to write the questions. The older <code>/api/quiz/generate</code> route still returns placeholder options and is not what the quiz page calls.</p>
+          <p>The chatbot at <code>/chatbot</code> posts to <code>/api/chat</code>. The route tries to embed the message, search stored chunks, and then calls Gemini for the reply. <code>GEMINI_API_KEY</code> can be empty: <code>lib/gemini.ts</code> only logs a warning, and the chat helper throws once it actually calls the API. Embeddings are meant to stay local. <code>LocalEmbeddingService</code> loads <code>Xenova/all-MiniLM-L6-v2</code> (384 dimensions) through Transformers.js. The helper the chat route calls does not reach that class yet. See Future scope.</p>
+        </div>
+        <div class="card-grid">
+          <article class="card">
+            <h3>Register and sign in</h3>
+            <p>At <code>/auth/register</code> you choose Fitter or Electrician. <code>/auth/login</code> checks the password with bcrypt and signs the token in <code>lib/auth.ts</code>. That file throws if <code>JWT_SECRET</code> is missing.</p>
+          </article>
+          <article class="card">
+            <h3>Dashboard and quizzes</h3>
+            <p><code>/dashboard</code> loads modules from <code>/api/rag/syllabus/[course]</code> and quiz history from <code>/api/quiz/history</code>. Starting a quiz goes to <code>/quiz/[course]</code>.</p>
+          </article>
+          <article class="card">
+            <h3>Curriculum</h3>
+            <p><code>/curriculum</code> lists Electrician trade theory and trade practical. The theory data in the page is 840 hours across 12 modules. <code>electrician-sep-modules/TT/split-metadata.json</code> records the same 12 modules and 308 pages from the NSQF 2022 text. Trade practical has a matching set of 12 PDFs.</p>
+          </article>
+          <article class="card">
+            <h3>Chatbot</h3>
+            <p>The dashboard button opens <code>/chatbot</code>. Sessions are loaded from <code>/api/chat/sessions</code>. The nav bar does not include this link. It does include <code>/syllabus</code>, and there is no <code>app/syllabus/page.tsx</code>.</p>
+          </article>
+          <article class="card">
+            <h3>Leaderboard</h3>
+            <p><code>/leaderboard</code> ranks students from quiz totals. You can filter by all courses, Fitter, or Electrician. The API is <code>/api/leaderboard</code>.</p>
+          </article>
+          <article class="card">
+            <h3>Admin</h3>
+            <p><code>/master</code> posts to <code>/api/auth/admin-login</code>, which looks up the typed value as an email and requires <code>role</code> <code>admin</code>. <code>/admin/dashboard</code> lists users and can download them as CSV. <code>/admin/rag-stats</code> shows the RAG dashboard. <code>/quality</code> only says the quality dashboard is under maintenance.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="used" aria-labelledby="used-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-index">02</p>
+          <h2 id="used-heading">Where it's used</h2>
+        </div>
+        <div class="prose">
+          <p>You run this for ITI practice, or you open the copy deployed on Vercel. Registration accepts Fitter and Electrician. The module PDFs checked into the repo are the Electrician set under <code>electrician-sep-modules/</code>. A <code>fitter/</code> folder is listed in <code>.gitignore</code> and is not in the tree.</p>
+        </div>
+        <div class="split-grid">
+          <article class="card">
+            <h3>A student on the dashboard</h3>
+            <p>Sign in, pick a module and a topic, and take a five-question quiz written from the stored chunks.</p>
+          </article>
+          <article class="card">
+            <h3>A question about the trade</h3>
+            <p>Open the chatbot and ask about theory or practical work. Gemini answers after a search of the knowledge base, when that search returns.</p>
+          </article>
+          <article class="card">
+            <h3>Reading the syllabus hours</h3>
+            <p>The curriculum page lays out the Electrician modules, hours, and topics, and can show the index or syllabus PDF.</p>
+          </article>
+          <article class="card">
+            <h3>An admin export</h3>
+            <p>From <code>/admin/dashboard</code>, filter users and download a CSV. RAG counts sit on <code>/admin/rag-stats</code>.</p>
+          </article>
+        </div>
+        <p class="prose">The public app is <a href="https://vola-omega.vercel.app">vola-omega.vercel.app</a>. <code>vercel.json</code> installs with <code>npm install --legacy-peer-deps</code>. A local copy still needs your own <code>DATABASE_URL</code> and <code>JWT_SECRET</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="run" aria-labelledby="run-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-index">03</p>
+          <h2 id="run-heading">Run it locally</h2>
+        </div>
+        <div class="prose">
+          <h3>Prerequisites</h3>
+          <ul class="plain-list">
+            <li>Node.js 20.19.0 or newer. That is the <code>engines</code> field in <code>package.json</code>. The README still says Node.js 18+, and <code>scripts/setup.js</code> only checks that the major version is at least 18.</li>
+            <li>PostgreSQL. <code>npm run init-rag</code> enables the <code>pgvector</code> extension.</li>
+            <li>A Gemini API key if you want generated quizzes and chat replies. The app process still starts without <code>GEMINI_API_KEY</code>.</li>
+          </ul>
+        </div>
+
+        <div class="copyable">
+          <div class="code-bar">
+            <p class="block-label">Clone and install</p>
+            <div class="copy">
+              <button type="button" class="copy-button" command="--copy" commandfor="cmd-install" aria-label="Copy install commands">
+                <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"></use></svg>
+                <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"></use></svg>
+              </button>
+              <span class="tip" role="status"></span>
+            </div>
+          </div>
+          <pre tabindex="0"><code id="cmd-install">git clone https://github.com/Siddhubn/VoLA.git
+cd VoLA
+npm install</code></pre>
+        </div>
+        <p>The README clone steps still say <code>git clone &lt;repository-url&gt;</code> and <code>cd "User Authentication and Dashboard"</code>. Use the folder name of this repo. Vercel's install command, in <code>vercel.json</code>, is <code>npm install --legacy-peer-deps</code>.</p>
+
+        <h3>Environment variables</h3>
+        <p>There is no <code>.env.example</code> and no <code>.env.local.example</code> in the repo. <code>QUICK_START_GUIDE.md</code> tells you to copy <code>.env.example</code>. <code>scripts/check-setup.js</code> tells you to copy <code>.env.local.example</code>. <code>scripts/setup.js</code> writes a <code>.env.local</code> if that file is missing. <code>scripts/init-db.js</code> and <code>scripts/init-rag-db.js</code> load <code>.env.local</code> with dotenv. Next.js reads the same file. Names only, no values:</p>
+        <dl class="env-list">
+          <div>
+            <dt>DATABASE_URL</dt>
+            <dd>Required. PostgreSQL connection string. <code>lib/postgresql.ts</code> throws if it is unset. <code>scripts/init-db.js</code> expects database name <code>vola_db</code>. <code>scripts/docker-db.ps1</code> prints host <code>localhost</code>, port <code>5432</code>, and that database name. Several other scripts fall back to port <code>5433</code> when this variable is unset. Put one URL in <code>.env.local</code> and use it everywhere.</dd>
+          </div>
+          <div>
+            <dt>JWT_SECRET</dt>
+            <dd>Required for sign-in. <code>lib/auth.ts</code> throws at load if it is unset. Tokens expire in 7 days. <code>lib/simple-auth.ts</code>, which chat and quiz routes use to verify the cookie, falls back to a hardcoded secret when this is unset.</dd>
+          </div>
+          <div>
+            <dt>GEMINI_API_KEY</dt>
+            <dd>Optional for boot, required for quiz text and chat replies. <code>lib/gemini.ts</code> warns when it is empty. <code>scripts/process-pdfs.js</code> exits when it is unset. <code>scripts/setup.js</code> does not write this key into <code>.env.local</code>.</dd>
+          </div>
+          <div>
+            <dt>ADMIN_USERNAME</dt>
+            <dd>Optional. <code>scripts/create-admin.js</code> prints this as the username, or <code>admin</code> if it is unset. The inserted row's email is <code>admin@vola.system</code>, and admin login looks the form field up as an email.</dd>
+          </div>
+          <div>
+            <dt>ADMIN_PASSWORD</dt>
+            <dd>Optional. Same script. If it is unset, the script uses a hardcoded password from the file. It prints that password in the terminal. Change it after the first login.</dd>
+          </div>
+          <div>
+            <dt>NODE_ENV</dt>
+            <dd>Optional. When it is <code>production</code>, the auth cookie is marked <code>secure</code>, and <code>scripts/init-db.js</code> turns SSL on.</dd>
+          </div>
+          <div>
+            <dt>HUGGINGFACE_API_KEY</dt>
+            <dd>Optional, and unused by the app routes. <code>HuggingFaceEmbeddingService</code> throws without it, and nothing under <code>app/</code> imports that file.</dd>
+          </div>
+          <div>
+            <dt>NEXTAUTH_URL</dt>
+            <dd>Optional. <code>scripts/setup.js</code> writes it, with a value of <code>http://localhost:3000</code>. No application file reads it.</dd>
+          </div>
+          <div>
+            <dt>NEXTAUTH_SECRET</dt>
+            <dd>Optional. Written by the same setup script. No application file reads it.</dd>
+          </div>
+        </dl>
+        <p><code>scripts/create-admin.js</code> does not load <code>.env.local</code>. Export <code>DATABASE_URL</code> in the shell before you run it, or it uses the local fallback URL written in that file. <code>scripts/init-quiz-tables.js</code> does load <code>.env.local</code>, from the current working directory, so run it from the repo root.</p>
+
+        <div class="copyable">
+          <div class="code-bar">
+            <p class="block-label">Initialize the database</p>
+            <div class="copy">
+              <button type="button" class="copy-button" command="--copy" commandfor="cmd-db" aria-label="Copy database commands">
+                <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"></use></svg>
+                <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"></use></svg>
+              </button>
+              <span class="tip" role="status"></span>
+            </div>
+          </div>
+          <pre tabindex="0"><code id="cmd-db">npm run init-db
+npm run init-quiz
+npm run init-rag
+npm run create-admin</code></pre>
+        </div>
+        <p>Those scripts are <code>node scripts/init-db.js</code>, <code>node scripts/init-quiz-tables.js</code>, <code>node scripts/init-rag-db.js</code>, and <code>node scripts/create-admin.js</code>. After <code>create-admin</code>, sign in at <code>/master</code> with the email <code>admin@vola.system</code>. The script prints <code>http://localhost:3003/master</code>. Nothing in <code>package.json</code> listens on 3003.</p>
+
+        <div class="copyable">
+          <div class="code-bar">
+            <p class="block-label">Start</p>
+            <div class="copy">
+              <button type="button" class="copy-button" command="--copy" commandfor="cmd-run" aria-label="Copy start command">
+                <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"></use></svg>
+                <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"></use></svg>
+              </button>
+              <span class="tip" role="status"></span>
+            </div>
+          </div>
+          <pre tabindex="0"><code id="cmd-run">npm run dev</code></pre>
+        </div>
+        <p><code>npm run dev</code> is <code>next dev</code>, with no port flag, so it listens on port 3000. The README tells you to open <code>http://localhost:3001</code>. <code>QUICK_START_GUIDE.md</code> uses port 3000.</p>
+        <p>Then open:</p>
+        <ul class="route-list">
+          <li><code>http://localhost:3000/</code> home</li>
+          <li><code>http://localhost:3000/auth/register</code> register</li>
+          <li><code>http://localhost:3000/auth/login</code> student login</li>
+          <li><code>http://localhost:3000/dashboard</code> student dashboard</li>
+          <li><code>http://localhost:3000/curriculum</code> Electrician curriculum</li>
+          <li><code>http://localhost:3000/chatbot</code> chatbot</li>
+          <li><code>http://localhost:3000/leaderboard</code> leaderboard</li>
+          <li><code>http://localhost:3000/master</code> admin login</li>
+          <li><code>http://localhost:3000/admin/dashboard</code> admin users</li>
+        </ul>
+
+        <div class="copyable">
+          <div class="code-bar">
+            <p class="block-label">Production build</p>
+            <div class="copy">
+              <button type="button" class="copy-button" command="--copy" commandfor="cmd-prod" aria-label="Copy production commands">
+                <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"></use></svg>
+                <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"></use></svg>
+              </button>
+              <span class="tip" role="status"></span>
+            </div>
+          </div>
+          <pre tabindex="0"><code id="cmd-prod">npm run build
+npm start</code></pre>
+        </div>
+        <p>Those are <code>next build</code> and <code>next start</code>.</p>
+
+        <div class="copyable">
+          <div class="code-bar">
+            <p class="block-label">Local Postgres on Windows</p>
+            <div class="copy">
+              <button type="button" class="copy-button" command="--copy" commandfor="cmd-docker" aria-label="Copy Docker start command">
+                <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"></use></svg>
+                <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"></use></svg>
+              </button>
+              <span class="tip" role="status"></span>
+            </div>
+          </div>
+          <pre tabindex="0"><code id="cmd-docker">npm run docker:start</code></pre>
+        </div>
+        <p>That script is <code>powershell -ExecutionPolicy Bypass -File ./scripts/docker-db.ps1 start</code>. It runs <code>docker-compose up -d</code> and then tells you to run <code>init-db</code>, <code>init-quiz</code>, and <code>init-rag</code>. <code>docker-compose.yml</code> is listed in <code>.gitignore</code> and is not in the repo, so this command needs that file on your machine. Related scripts: <code>npm run docker:stop</code>, <code>npm run docker:status</code>, <code>npm run docker:logs</code>, and <code>npm run docker:reset</code>.</p>
+
+        <div class="copyable">
+          <div class="code-bar">
+            <p class="block-label">Process module PDFs</p>
+            <div class="copy">
+              <button type="button" class="copy-button" command="--copy" commandfor="cmd-pdf" aria-label="Copy PDF processing command">
+                <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"></use></svg>
+                <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"></use></svg>
+              </button>
+              <span class="tip" role="status"></span>
+            </div>
+          </div>
+          <pre tabindex="0"><code id="cmd-pdf">npm run process-pdfs</code></pre>
+        </div>
+        <p>That is <code>npx tsx scripts/process-pdfs.ts</code>. <code>npm run process-pdfs:dry-run</code> adds <code>--dry-run</code>. The script logs the embedding model as local all-MiniLM-L6-v2.</p>
+
+        <div class="copyable">
+          <div class="code-bar">
+            <p class="block-label">Tests</p>
+            <div class="copy">
+              <button type="button" class="copy-button" command="--copy" commandfor="cmd-test" aria-label="Copy test command">
+                <svg class="icon icon-copy" aria-hidden="true"><use href="#i-copy"></use></svg>
+                <svg class="icon icon-check" aria-hidden="true"><use href="#i-check"></use></svg>
+              </button>
+              <span class="tip" role="status"></span>
+            </div>
+          </div>
+          <pre tabindex="0"><code id="cmd-test">npm test</code></pre>
+        </div>
+        <p><code>npm test</code> is <code>vitest --run</code>. <code>npm run test:watch</code> is <code>vitest</code> without <code>--run</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="stack" aria-labelledby="stack-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-index">04</p>
+          <h2 id="stack-heading">Tech stack</h2>
+        </div>
+        <ul class="stack">
+          <li>
+            <strong>Next.js 16</strong>
+            <p><code>package.json</code> depends on <code>next</code> <code>^16.1.6</code> and React <code>^19.2.4</code>. The App Router lives under <code>app/</code>. The README still says Next.js 14.</p>
+          </li>
+          <li>
+            <strong>TypeScript</strong>
+            <p>TypeScript 5.6.3. API routes are in <code>app/api/</code>. Shared code is in <code>lib/</code>.</p>
+          </li>
+          <li>
+            <strong>PostgreSQL and pgvector</strong>
+            <p>The <code>pg</code> driver. <code>lib/postgresql.ts</code> pools connections and skips SSL for localhost. <code>scripts/init-rag-db.js</code> creates the <code>vector</code> extension and the knowledge tables.</p>
+          </li>
+          <li>
+            <strong>Gemini</strong>
+            <p><code>@google/generative-ai</code>. <code>lib/gemini.ts</code> writes quiz questions and chat replies. Quiz generation from the UI goes through <code>/api/quiz/generate-topic</code>.</p>
+          </li>
+          <li>
+            <strong>Transformers.js</strong>
+            <p><code>@xenova/transformers</code>. <code>LocalEmbeddingService</code> uses <code>Xenova/all-MiniLM-L6-v2</code>. <code>lib/rag/pdf-pipeline.ts</code> and <code>lib/rag/vector-search.ts</code> construct that service. <code>BGEEmbeddingService</code> loads <code>Xenova/bge-small-en-v1.5</code> for extraction scripts.</p>
+          </li>
+          <li>
+            <strong>Tailwind CSS</strong>
+            <p>Tailwind 3.4, with <code>class-variance-authority</code>, <code>clsx</code>, and <code>tailwind-merge</code>. Icons are <code>lucide-react</code>. Forms use <code>react-hook-form</code>.</p>
+          </li>
+          <li>
+            <strong>Auth</strong>
+            <p><code>jsonwebtoken</code> and <code>bcryptjs</code> (12 salt rounds). Login and admin login use <code>lib/auth.ts</code>. Chat, quiz, and RAG routes verify the cookie with <code>lib/simple-auth.ts</code>.</p>
+          </li>
+          <li>
+            <strong>PDF tools and tests</strong>
+            <p><code>pdf-parse</code>, <code>pdf-lib</code>, <code>pdf-to-png-converter</code>, <code>tesseract.js</code>, and <code>sharp</code> sit on the processing path. Tests run on Vitest, with Testing Library and <code>fast-check</code>.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="future" aria-labelledby="future-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-index">05</p>
+          <h2 id="future-heading">Future scope</h2>
+        </div>
+        <div class="prose">
+          <p>These are the next steps already visible in the code and the docs, not a new product plan.</p>
+        </div>
+        <ol class="steps">
+          <li>Add the env example the docs already name. <code>QUICK_START_GUIDE.md</code> says to copy <code>.env.example</code>. <code>scripts/check-setup.js</code> says to copy <code>.env.local.example</code>. Neither file is in the repo. The <code>.env.local</code> that <code>scripts/setup.js</code> writes also omits <code>GEMINI_API_KEY</code>.</li>
+          <li>Make the README match the files. It still says Node.js 18+, Next.js 14, port 3001, the folder <code>User Authentication and Dashboard</code>, and "Quiz System (coming soon)". <code>package.json</code> requires Node <code>&gt;=20.19.0</code> and Next <code>^16.1.6</code>. <code>npm run dev</code> is <code>next dev</code> on port 3000. Quizzes already call <code>/api/quiz/generate-topic</code>.</li>
+          <li>Add <code>app/syllabus/page.tsx</code>, or stop linking to it. <code>components/Navigation.tsx</code> and the dashboard both go to <code>/syllabus</code>. The curriculum page has its own syllabus tab, and the data API is <code>/api/rag/syllabus/[course]</code>.</li>
+          <li>Fix admin setup so the printed login matches the row. <code>scripts/create-admin.js</code> stores <code>admin@vola.system</code>, prints <code>ADMIN_USERNAME</code> (fallback <code>admin</code>), prints a URL on port 3003, and does not load <code>.env.local</code>. <code>/api/auth/admin-login</code> treats the form field as an email.</li>
+          <li>Break the embedding loop. <code>cachedGenerateEmbedding</code> in <code>lib/rag-performance.ts</code> imports <code>generateEmbedding</code> from <code>lib/rag-helper.ts</code>. That name is <code>optimizedGenerateEmbedding</code>, which calls <code>cachedGenerateEmbedding</code> again. <code>/api/chat</code> uses this helper. <code>LocalEmbeddingService</code> is the implementation <code>lib/rag/vector-search.ts</code> and <code>lib/rag/pdf-pipeline.ts</code> construct directly.</li>
+          <li>Pick one embedding path. Search and the PDF pipeline use <code>Xenova/all-MiniLM-L6-v2</code>. Extraction scripts use <code>BGEEmbeddingService</code> (<code>Xenova/bge-small-en-v1.5</code>). <code>HuggingFaceEmbeddingService</code> needs <code>HUGGINGFACE_API_KEY</code> and has no caller under <code>app/</code>. <code>lib/rag/embedding-service.ts</code> calls Gemini embeddings and is covered by tests, not by the quiz or chat routes.</li>
+          <li>Point <code>/api/quiz/generate</code> at Gemini, or remove it. The handler still builds options such as "Alternative option A" and says the AI step is for later. The quiz page calls <code>/api/quiz/generate-topic</code>.</li>
+          <li>Drop the config nothing reads, and finish the pages that are stubs. <code>NEXTAUTH_URL</code> and <code>NEXTAUTH_SECRET</code> are written by <code>scripts/setup.js</code> and never read. <code>vercel.json</code> sets <code>SKIP_ENV_VALIDATION</code> to <code>1</code>, and no source file reads it. <code>/quality</code> renders a maintenance message. <code>npm run docker:start</code> calls <code>docker-compose</code>, while <code>.gitignore</code> excludes <code>docker-compose.yml</code>. The home page also lists certificates and community forums, and no route implements them. Fitter is a registration choice, and the only module PDFs in the repo are Electrician.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Built by <a href="https://github.com/Siddhubn">Siddharth B N</a></p>
+    </div>
+  </footer>
+
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect x="8" y="8" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75"></rect>
+      <path d="M16 8V5H4v12h3" fill="none" stroke="currentColor" stroke-width="1.75"></path>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="M5 12.5 10 17.5 19 7.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+    </symbol>
+  </svg>
+  <script src="script.js"></script>
+</body>
+</html>
