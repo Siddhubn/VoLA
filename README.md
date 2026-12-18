@@ -1,6 +1,6 @@
 # ITI Quiz & Learning Platform
 
-**Live site:** https://siddhubn.github.io/VoLA/
+**More Clarity at :** https://siddhubn.github.io/VoLA/
 
 A modern web application for Industrial Training Institute (ITI) students to practice and learn through AI-powered quizzes. Built with Next.js, TypeScript, and PostgreSQL.
 
